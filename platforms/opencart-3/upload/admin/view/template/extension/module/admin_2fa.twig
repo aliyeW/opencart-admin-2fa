@@ -1,0 +1,158 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="pull-right">
+        <button type="submit" form="form-module" data-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa fa-save"></i></button>
+        <a href="{{ cancel }}" data-toggle="tooltip" title="{{ button_cancel }}" class="btn btn-default"><i class="fa fa-reply"></i></a></div>
+      <h1>{{ heading_title }}</h1>
+      <ul class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+    <div class="alert alert-danger alert-dismissible"><i class="fa fa-exclamation-circle"></i> {{ error_warning }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if success %}
+    <div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i> {{ success }}
+      <button type="button" class="close" data-dismiss="alert">&times;</button>
+    </div>
+    {% endif %}
+    {% if not key_ok %}
+    <div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> {{ text_key_missing|format(key_path) }}</div>
+    {% endif %}
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-shield"></i> {{ text_edit }}</h3>
+      </div>
+      <div class="panel-body">
+        <p>{{ text_intro }} <a href="{{ setup }}">{{ text_my_2fa }}</a></p>
+        <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-module" class="form-horizontal">
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-status">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <select name="module_admin_2fa_status" id="input-status" class="form-control">
+                <option value="1"{% if module_admin_2fa_status %} selected="selected"{% endif %}>{{ text_enabled }}</option>
+                <option value="0"{% if not module_admin_2fa_status %} selected="selected"{% endif %}>{{ text_disabled }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-policy"><span data-toggle="tooltip" title="{{ help_policy }}">{{ entry_policy }}</span></label>
+            <div class="col-sm-10">
+              <select name="module_admin_2fa_policy" id="input-policy" class="form-control">
+                <option value="optional"{% if module_admin_2fa_policy != 'required' %} selected="selected"{% endif %}>{{ text_policy_optional }}</option>
+                <option value="required"{% if module_admin_2fa_policy == 'required' %} selected="selected"{% endif %}>{{ text_policy_required }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-issuer"><span data-toggle="tooltip" title="{{ help_issuer }}">{{ entry_issuer }}</span></label>
+            <div class="col-sm-10">
+              <input type="text" name="module_admin_2fa_issuer" value="{{ module_admin_2fa_issuer }}" maxlength="64" id="input-issuer" class="form-control"/>
+              {% if error_issuer %}<div class="text-danger">{{ error_issuer }}</div>{% endif %}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-window"><span data-toggle="tooltip" title="{{ help_window }}">{{ entry_window }}</span></label>
+            <div class="col-sm-10">
+              <select name="module_admin_2fa_window" id="input-window" class="form-control">
+                {% for value in 0..2 %}
+                <option value="{{ value }}"{% if module_admin_2fa_window == value %} selected="selected"{% endif %}>{{ attribute(_context, 'text_window_' ~ value) }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-attempts">{{ entry_attempts }}</label>
+            <div class="col-sm-10">
+              <input type="number" name="module_admin_2fa_attempts" value="{{ module_admin_2fa_attempts }}" min="3" max="20" id="input-attempts" class="form-control"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="input-lockout">{{ entry_lockout }}</label>
+            <div class="col-sm-10">
+              <input type="number" name="module_admin_2fa_lockout" value="{{ module_admin_2fa_lockout }}" min="1" max="1440" id="input-lockout" class="form-control"/>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-users"></i> {{ text_users }}</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <td class="text-left">{{ column_user }}</td>
+              <td class="text-left">{{ column_status }}</td>
+              <td class="text-left">{{ column_since }}</td>
+              <td class="text-right">{{ column_codes }}</td>
+              <td class="text-right">{{ column_action }}</td>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td class="text-left">{{ user.username }}{% if user.name %} <small class="text-muted">({{ user.name }})</small>{% endif %}{% if user.is_me %} <span class="label label-info">{{ text_you }}</span>{% endif %}</td>
+              <td class="text-left">
+                {% if user.locked %}<span class="label label-warning">{{ text_locked }}</span>
+                {% elseif user.enabled %}<span class="label label-success">{{ text_on }}</span>
+                {% else %}<span class="label label-default">{{ text_off }}</span>{% endif %}
+              </td>
+              <td class="text-left">{{ user.since }}</td>
+              <td class="text-right">{% if user.enabled %}{{ user.codes_left }}{% endif %}</td>
+              <td class="text-right">
+                {% if user.enabled %}
+                <form action="{{ reset }}" method="post" style="display:inline" onsubmit="return confirm('{{ text_reset_confirm|e('js') }}');">
+                  <input type="hidden" name="user_id" value="{{ user.user_id }}"/>
+                  <button type="submit" class="btn btn-warning btn-sm"><i class="fa fa-undo"></i> {{ button_reset }}</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <div class="panel-heading">
+        <h3 class="panel-title"><i class="fa fa-list"></i> {{ text_log }}</h3>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+          <thead>
+            <tr>
+              <td class="text-left">{{ column_date }}</td>
+              <td class="text-left">{{ column_user }}</td>
+              <td class="text-left">{{ column_event }}</td>
+              <td class="text-left">{{ column_ip }}</td>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+            <tr>
+              <td class="text-left">{{ log.date }}</td>
+              <td class="text-left">{{ log.username }}</td>
+              <td class="text-left">{{ log.event }}</td>
+              <td class="text-left">{{ log.ip }}</td>
+            </tr>
+            {% else %}
+            <tr><td class="text-center" colspan="4">{{ text_no_results }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}

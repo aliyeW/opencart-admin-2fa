@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.1', '7.2', '7.3', '7.4', '8.0', '8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: openssl, mbstring, dom, json
+          coverage: none
+          tools: composer
+
+      - name: Syntax check
+        run: |
+          # The core, the OpenCart 3 adapter, the languages, the tools and the tests must parse on PHP 7.1.
+          find src platforms/opencart-3 platforms/shared tools tests -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          # The OpenCart 4 adapter needs PHP 8.0, like OpenCart 4 itself.
+          if php -r 'exit(PHP_VERSION_ID >= 80000 ? 0 : 1);'; then
+            find platforms/opencart-4 -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          fi
+
+      - name: Install PHPUnit
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Unit tests
+        run: vendor/bin/phpunit --testsuite unit
+
+  integration:
+    name: MySQL integration
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: admin2fa_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      ADMIN2FA_TEST_DB_HOST: 127.0.0.1
+      ADMIN2FA_TEST_DB_PORT: 3306
+      ADMIN2FA_TEST_DB_USER: root
+      ADMIN2FA_TEST_DB_PASSWORD: root
+      ADMIN2FA_TEST_DB_NAME: admin2fa_test
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mysqli
+          coverage: none
+          tools: composer
+
+      - name: Install PHPUnit
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Integration tests
+        run: vendor/bin/phpunit --testsuite integration --fail-on-skipped
+
+  build:
+    name: Packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip
+          coverage: none
+          tools: none
+
+      - name: Build twice and compare (the packages are reproducible)
+        run: |
+          php tools/build.php
+          sha256sum dist/*.zip > packages.sha256
+          php tools/build.php
+          sha256sum -c packages.sha256
+
+      - name: Check the package layout
+        run: |
+          unzip -l dist/admin_2fa_oc3.ocmod.zip | grep -q ' upload/admin/controller/extension/module/admin_2fa.php$'
+          unzip -l dist/admin_2fa_oc3.ocmod.zip | grep -q ' upload/system/library/admin2fa/autoload.php$'
+          unzip -l dist/admin_2fa.ocmod.zip | grep -q ' admin/controller/module/admin_2fa.php$'
+          unzip -l dist/admin_2fa.ocmod.zip | grep -q ' system/library/admin2fa/autoload.php$'
+          unzip -p dist/admin_2fa.ocmod.zip install.json | php -r '$j = json_decode(stream_get_contents(STDIN), true); exit(is_array($j) && $j["name"] && $j["version"] && $j["author"] && $j["link"] ? 0 : 1);'

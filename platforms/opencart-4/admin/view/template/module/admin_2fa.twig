@@ -1,0 +1,154 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="float-end">
+        <a href="{{ setup }}" data-bs-toggle="tooltip" title="{{ text_my_2fa }}" class="btn btn-light"><i class="fa-solid fa-mobile-screen-button"></i></a>
+        <button type="submit" form="form-module" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa-solid fa-save"></i></button>
+        <a href="{{ back }}" data-bs-toggle="tooltip" title="{{ button_back }}" class="btn btn-light"><i class="fa-solid fa-reply"></i></a></div>
+      <h1>{{ heading_title }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+          <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    {% if error_warning %}
+      <div class="alert alert-danger"><i class="fa-solid fa-circle-exclamation"></i> {{ error_warning }}</div>
+    {% endif %}
+    {% if success %}
+      <div class="alert alert-success alert-dismissible"><i class="fa-solid fa-circle-check"></i> {{ success }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    {% endif %}
+    {% if not key_ok %}
+      <div class="alert alert-warning"><i class="fa-solid fa-triangle-exclamation"></i> {{ text_key_missing|format(key_path) }}</div>
+    {% endif %}
+    <div class="card mb-3">
+      <div class="card-header"><i class="fa-solid fa-shield-halved"></i> {{ text_edit }}</div>
+      <div class="card-body">
+        <p>{{ text_intro }} <a href="{{ setup }}">{{ text_my_2fa }}</a></p>
+        <form id="form-module" action="{{ save }}" method="post" data-oc-toggle="ajax">
+          <div class="row mb-3">
+            <label for="input-status" class="col-sm-2 col-form-label">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <div class="form-check form-switch form-switch-lg">
+                <input type="hidden" name="module_admin_2fa_status" value="0"/>
+                <input type="checkbox" name="module_admin_2fa_status" value="1" id="input-status" class="form-check-input"{% if module_admin_2fa_status %} checked{% endif %}/>
+              </div>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-policy" class="col-sm-2 col-form-label">{{ entry_policy }}</label>
+            <div class="col-sm-10">
+              <select name="module_admin_2fa_policy" id="input-policy" class="form-select">
+                <option value="optional"{% if module_admin_2fa_policy != 'required' %} selected{% endif %}>{{ text_policy_optional }}</option>
+                <option value="required"{% if module_admin_2fa_policy == 'required' %} selected{% endif %}>{{ text_policy_required }}</option>
+              </select>
+              <div class="form-text">{{ help_policy }}</div>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-issuer" class="col-sm-2 col-form-label">{{ entry_issuer }}</label>
+            <div class="col-sm-10">
+              <input type="text" name="module_admin_2fa_issuer" value="{{ module_admin_2fa_issuer }}" maxlength="64" id="input-issuer" class="form-control"/>
+              <div id="error-issuer" class="invalid-feedback"></div>
+              <div class="form-text">{{ help_issuer }}</div>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-window" class="col-sm-2 col-form-label">{{ entry_window }}</label>
+            <div class="col-sm-10">
+              <select name="module_admin_2fa_window" id="input-window" class="form-select">
+                {% for value in 0..2 %}
+                  <option value="{{ value }}"{% if module_admin_2fa_window == value %} selected{% endif %}>{{ attribute(_context, 'text_window_' ~ value) }}</option>
+                {% endfor %}
+              </select>
+              <div class="form-text">{{ help_window }}</div>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-attempts" class="col-sm-2 col-form-label">{{ entry_attempts }}</label>
+            <div class="col-sm-10">
+              <input type="number" name="module_admin_2fa_attempts" value="{{ module_admin_2fa_attempts }}" min="3" max="20" id="input-attempts" class="form-control"/>
+            </div>
+          </div>
+          <div class="row mb-3">
+            <label for="input-lockout" class="col-sm-2 col-form-label">{{ entry_lockout }}</label>
+            <div class="col-sm-10">
+              <input type="number" name="module_admin_2fa_lockout" value="{{ module_admin_2fa_lockout }}" min="1" max="1440" id="input-lockout" class="form-control"/>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header"><i class="fa-solid fa-users"></i> {{ text_users }}</div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover mb-0">
+          <thead>
+            <tr>
+              <td class="text-start">{{ column_user }}</td>
+              <td class="text-start">{{ column_status }}</td>
+              <td class="text-start">{{ column_since }}</td>
+              <td class="text-end">{{ column_codes }}</td>
+              <td class="text-end">{{ column_action }}</td>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+              <tr>
+                <td class="text-start">{{ user.username }}{% if user.name %} <small class="text-muted">({{ user.name }})</small>{% endif %}{% if user.is_me %} <span class="badge bg-info">{{ text_you }}</span>{% endif %}</td>
+                <td class="text-start">
+                  {% if user.locked %}<span class="badge bg-warning text-dark">{{ text_locked }}</span>
+                  {% elseif user.enabled %}<span class="badge bg-success">{{ text_on }}</span>
+                  {% else %}<span class="badge bg-secondary">{{ text_off }}</span>{% endif %}
+                </td>
+                <td class="text-start">{{ user.since }}</td>
+                <td class="text-end">{% if user.enabled %}{{ user.codes_left }}{% endif %}</td>
+                <td class="text-end">
+                  {% if user.enabled %}
+                    <form action="{{ reset }}" method="post" class="d-inline" onsubmit="return confirm('{{ text_reset_confirm|e('js') }}');">
+                      <input type="hidden" name="user_id" value="{{ user.user_id }}"/>
+                      <button type="submit" class="btn btn-warning btn-sm"><i class="fa-solid fa-rotate-left"></i> {{ button_reset }}</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-list"></i> {{ text_log }}</div>
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover mb-0">
+          <thead>
+            <tr>
+              <td class="text-start">{{ column_date }}</td>
+              <td class="text-start">{{ column_user }}</td>
+              <td class="text-start">{{ column_event }}</td>
+              <td class="text-start">{{ column_ip }}</td>
+            </tr>
+          </thead>
+          <tbody>
+            {% for log in logs %}
+              <tr>
+                <td class="text-start">{{ log.date }}</td>
+                <td class="text-start">{{ log.username }}</td>
+                <td class="text-start">{{ log.event }}</td>
+                <td class="text-start">{{ log.ip }}</td>
+              </tr>
+            {% else %}
+              <tr>
+                <td class="text-center" colspan="4">{{ text_no_results }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{{ footer }}

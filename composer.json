@@ -1,0 +1,44 @@
+{
+    "name": "aliyew/opencart-admin-2fa",
+    "description": "Two-factor authentication (TOTP authenticator apps, recovery codes, lockout) for the OpenCart 3 and 4 admin panel.",
+    "type": "project",
+    "license": "GPL-3.0-or-later",
+    "homepage": "https://github.com/aliyeW/opencart-admin-2fa",
+    "keywords": [
+        "opencart",
+        "opencart-extension",
+        "2fa",
+        "two-factor-authentication",
+        "totp",
+        "mfa",
+        "security",
+        "authenticator",
+        "admin"
+    ],
+    "authors": [
+        {
+            "name": "aliyeW",
+            "homepage": "https://github.com/aliyeW"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/aliyeW/opencart-admin-2fa/issues",
+        "source": "https://github.com/aliyeW/opencart-admin-2fa"
+    },
+    "require": {
+        "php": ">=7.1",
+        "ext-hash": "*",
+        "ext-json": "*",
+        "ext-openssl": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^7.5 || ^8.5 || ^9.6 || ^10.5 || ^11.5"
+    },
+    "scripts": {
+        "test": "phpunit --testsuite unit",
+        "build": "@php tools/build.php"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

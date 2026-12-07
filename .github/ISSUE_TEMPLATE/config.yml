@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/aliyeW/opencart-admin-2fa/security/advisories/new
+    about: Please report vulnerabilities privately, not in a public issue.
+  - name: Locked out of your admin panel?
+    url: https://github.com/aliyeW/opencart-admin-2fa/blob/main/docs/RECOVERY.md
+    about: The recovery guide shows how to get back in.

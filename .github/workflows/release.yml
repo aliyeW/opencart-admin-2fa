@@ -1,0 +1,65 @@
+name: Release
+
+# Publish a release on GitHub (Releases → Draft a new release) with a tag such as v1.0.1 that matches
+# ADMIN2FA_VERSION in src/autoload.php. This workflow runs the tests, builds both packages and attaches them to the
+# release. An empty release description is filled from the matching section of CHANGELOG.md.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      BODY: ${{ github.event.release.body }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: zip
+          coverage: none
+          tools: composer
+
+      - name: Check that the tag matches the version
+        run: |
+          version=$(php -r 'require "src/autoload.php"; echo ADMIN2FA_VERSION;')
+          if [ "${TAG#v}" != "$version" ]; then
+            echo "The tag $TAG does not match ADMIN2FA_VERSION $version in src/autoload.php" >&2
+            exit 1
+          fi
+
+      - name: Unit tests
+        run: |
+          composer update --no-interaction --no-progress --prefer-dist
+          vendor/bin/phpunit --testsuite unit
+
+      - name: Build the packages
+        run: |
+          php tools/build.php
+          (cd dist && sha256sum admin_2fa_oc3.ocmod.zip admin_2fa.ocmod.zip > SHA256SUMS.txt)
+
+      - name: Release notes from CHANGELOG.md (only when the description is empty)
+        run: |
+          if [ -n "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
+            exit 0
+          fi
+          awk -v version="${TAG#v}" '
+            index($0, "## [" version "]") == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && substr($0, 1, 1) == "[" && index($0, "]: ") > 0 { next }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if grep -q '[^[:space:]]' notes.md; then
+            gh release edit "$TAG" --notes-file notes.md
+          fi
+
+      - name: Attach the packages
+        run: gh release upload "$TAG" dist/admin_2fa_oc3.ocmod.zip dist/admin_2fa.ocmod.zip dist/SHA256SUMS.txt --clobber

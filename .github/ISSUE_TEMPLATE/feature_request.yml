@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea to make Admin 2FA better.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+  - type: input
+    id: opencart
+    attributes:
+      label: Your OpenCart version
+      placeholder: 3.0.3.8
